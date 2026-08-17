@@ -308,7 +308,35 @@ const translateLayer = async (command) => {
     }
 
     await execute(async () => {
-        await layer.translate(options.xOffset, options.yOffset);
+        // PS 2026 的 DOM layer.translate() 靜默失效（不動也不報錯），
+        // 改用 batchPlay 的 move transform 對選中圖層做像素位移
+        selectLayer(layer, true);
+
+        let commands = [
+            {
+                _obj: "move",
+                _target: [
+                    {
+                        _enum: "ordinal",
+                        _ref: "layer",
+                        _value: "targetEnum",
+                    },
+                ],
+                to: {
+                    _obj: "offset",
+                    horizontal: {
+                        _unit: "pixelsUnit",
+                        _value: options.xOffset,
+                    },
+                    vertical: {
+                        _unit: "pixelsUnit",
+                        _value: options.yOffset,
+                    },
+                },
+            },
+        ];
+
+        await action.batchPlay(commands, {});
     });
 };
 

@@ -9,12 +9,15 @@ const {
 const {hasActiveSelection} = require("./utils")
 
 const clearSelection = async () => {
-    await app.activeDocument.selection.selectRectangle(
-        { top: 0, left: 0, bottom: 0, right: 0 },
-        constants.SelectionType.REPLACE,
-        0,
-        true
-    );
+    // PS 2026 起 DOM 選取操作必須在 modal scope 內執行，否則拋 saveDocumentSelection 錯誤
+    await execute(async () => {
+        await app.activeDocument.selection.selectRectangle(
+            { top: 0, left: 0, bottom: 0, right: 0 },
+            constants.SelectionType.REPLACE,
+            0,
+            true
+        );
+    });
 };
 
 const createMaskFromSelection = async (command) => {

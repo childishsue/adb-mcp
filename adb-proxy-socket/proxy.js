@@ -31,6 +31,12 @@ const server = http.createServer(app);
 const io = new Server(server, {
     transports: ["websocket", "polling"],
     maxHttpBufferSize: 50 * 1024 * 1024,
+
+    // After Effects / Illustrator 的 CEP 面板在 evalScript 執行期間會同步阻塞
+    // 面板的 JS 執行緒，無法回應心跳。預設 20 秒逾時對較重的腳本（建合成、
+    // 批次處理圖層）不夠，會被誤判掉線。放寬到 2 分鐘。
+    pingTimeout: 120000,
+    pingInterval: 25000,
 });
 
 const PORT = 3001;

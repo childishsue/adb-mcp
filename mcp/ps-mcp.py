@@ -1004,7 +1004,7 @@ def translate_layer(
     Args:
         layer_name (str): The name of the layer that should be moved.
         x_offset (int): Amount to move on the horizontal axis. Negative values move the layer left, positive values right
-        y_offset (int): Amount to move on the vertical axis. Negative values move the layer down, positive values up
+        y_offset (int): Amount to move on the vertical axis. Negative values move the layer up, positive values down
     """
     
     command = createCommand("translateLayer", {
@@ -1142,11 +1142,9 @@ def clear_selection():
     
     """Clears / deselects the current selection"""
 
-    command = createCommand("selectRectangle", {
-        "feather":0,
-        "antiAlias":True,
-        "bounds":{"top": 0, "left": 0, "bottom": 0, "right": 0}
-    })
+    # 原本送的是 selectRectangle，但該 handler 要求 layerId，這裡沒帶 → 必定失敗。
+    # plugin 端本來就有不需要 layerId 的 clearSelection handler，改用它。
+    command = createCommand("clearSelection", {})
 
     return sendCommand(command)
 

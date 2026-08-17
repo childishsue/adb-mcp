@@ -29,3 +29,8 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
+
+# AI 修改前的備份檔（本機用，不進版控）
+*_Aibackup.*
+.venv/
+

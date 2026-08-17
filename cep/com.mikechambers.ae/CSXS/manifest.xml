@@ -31,6 +31,10 @@
           <CEFCommandLine>
             <Parameter>--enable-nodejs</Parameter>
             <Parameter>--mixed-context</Parameter>
+            <!-- 對齊 Illustrator 版設定：開啟遠端除錯埠以便讀取面板 console，
+                 診斷 socket 斷線原因。埠號需與同層 .debug 檔宣告一致（8088）。 -->
+            <Parameter>--remote-debugging-port=8088</Parameter>
+            <Parameter>--allow-file-access-from-files</Parameter>
           </CEFCommandLine>
         </Resources>
         <Lifecycle>

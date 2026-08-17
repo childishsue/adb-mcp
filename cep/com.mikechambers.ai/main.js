@@ -70,6 +70,13 @@ function connectToServer() {
     
     socket = io(PROXY_URL, {
         transports: ["websocket", "polling"],
+
+        // 原本未指定重連策略。evalScript 會阻塞面板執行緒，
+        // 心跳逾時掉線後若不重連，面板 UI 會停在假的 Connected 狀態。
+        reconnection: true,
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 2000,
+        reconnectionDelayMax: 10000,
     });
 
     socket.on("connect", () => {
@@ -96,6 +103,16 @@ function connectToServer() {
     socket.on("disconnect", (reason) => {
         updateStatus(false);
         log(`Disconnected: ${reason}`);
+
+        // socket.io 對 "io server disconnect"（server 主動斷線 / proxy 重啟）
+        // 不會自動重連，需自行處理。使用者按 Disconnect 屬於
+        // "io client disconnect"，不該重連。
+        if (reason === "io server disconnect") {
+            log("伺服器端斷線，3 秒後重新連線...");
+            setTimeout(() => {
+                if (socket && !socket.connected) socket.connect();
+            }, 3000);
+        }
     });
 }
 

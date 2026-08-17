@@ -211,17 +211,37 @@ const createProject = async (command) => {
 
 const _exportFrame = async (sequence, filePath, seconds) => {
 
-    const fileType = filePath.split('.').pop()
+    let p = window.path.parse(filePath)
+
+    // p.ext 形如 ".png"；用 parse 的結果而非 split('.')，
+    // 否則路徑不含副檔名時 split 會把整個路徑當成格式回傳。
+    const fileType = p.ext ? p.ext.replace(/^\./, '') : 'png'
 
     let size = await sequence.getFrameSize()
-
-    let p = window.path.parse(filePath)
     let t = app.TickTime.createWithSeconds(seconds)
 
-    let out = await app.Exporter.exportSequenceFrame(sequence, t, p.base, p.dir, size.width, size.height)
+    const sep = window.path.sep
 
-    let ps = `${p.dir}${window.path.sep}${p.base}`
-    let outPath = `${ps}.${fileType}`
+    // ⚠️ 關鍵：UXP 的 window.path 是 POSIX 版，parse() 回傳的 dir 帶正斜線，
+    // 但 Premiere 的 Exporter 在 Windows 上只接受原生反斜線目錄——傳正斜線會
+    // 靜默失敗（回 falsy、不拋錯、不寫檔）。2026-07-28 於 Premiere 26.3 實測確認。
+    const nativeDir = sep === '\\' ? p.dir.replace(/\//g, '\\') : p.dir
+
+    // filename 需含副檔名，Exporter 才能判斷輸出格式（傳不含副檔名的 p.name
+    // 會回 "File Format is not supported"）。
+    let out = await app.Exporter.exportSequenceFrame(
+        sequence, t, p.base, nativeDir, size.width, size.height
+    )
+
+    if (!out) {
+        throw new Error(
+            `exportFrame : 匯出失敗\n` +
+            `name="${p.base}" dir="${nativeDir}" sep="${sep}"\n` +
+            `parse=${JSON.stringify(p)}`
+        )
+    }
+
+    let outPath = `${nativeDir}${sep}${p.base}`
 
     if(!out) {
         throw new Error(`exportFrame : Could not save frame to [${outPath}]`);

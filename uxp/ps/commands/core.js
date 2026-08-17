@@ -465,9 +465,10 @@ const setActiveDocument = async (command) => {
 
     let options = command.options;
     let documentId = options.documentId;
-    let docs = listOpenDocuments();
 
-    for (let doc of docs) {
+    // 必須取 app.documents 內的 Document 實例；
+    // listOpenDocuments() 回傳的是序列化 info 物件，塞給 app.activeDocument 會被拒（Expecting type Document）
+    for (const doc of app.documents) {
         if (doc.id === documentId) {
             await execute(async () => {
                 app.activeDocument = doc;
@@ -476,6 +477,8 @@ const setActiveDocument = async (command) => {
             return
         }
     }
+
+    throw new Error(`setActiveDocument : Could not find documentId : ${documentId}`);
 }
 
 const getDocuments = async (command) => {
@@ -509,9 +512,15 @@ const createDocument = async (command) => {
             profile: "sRGB IEC61966-2.1",
         });
 
-        let background = findLayerByName("Background");
-        background.allLocked = false;
-        background.name = "Background";
+        // 非英文版 Photoshop 的背景圖層不叫 "Background"（繁中為「背景」），
+        // findLayerByName 會回 null。新建文件必定只有一個圖層，改以索引取用作 fallback。
+        let background =
+            findLayerByName("Background") || app.activeDocument.layers[0];
+
+        if (background) {
+            background.allLocked = false;
+            background.name = "Background";
+        }
     });
 };
 
