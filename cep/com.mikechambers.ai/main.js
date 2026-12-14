@@ -54,11 +54,14 @@ async function onCommandPacket(packet) {
         // （原本同一個 try：腳本成功但取資訊失敗時會回 FAILURE，呼叫端可能因此重送寫入腳本）。
         // executeExtendScript 只附精簡資訊（文件名、是否已存檔、圖層數、畫板數）：
         // 完整圖層清單每次約 4,500 字元，2026-12-14 實測占 53 次呼叫回應的 87%。
-        // 其他指令照舊附完整資訊；需要完整資訊時呼叫 getActiveDocumentInfo。
+        // getActiveDocumentInfo、getDocuments 的回應本身就是文件資訊，不再重複附帶
+        // （原本同一份完整資訊會在 response 與 document 各出現一次，也多跑一次查詢）。
+        // 其餘指令（exportPNG、openFile）照舊附完整資訊；需要完整資訊時呼叫 getActiveDocumentInfo。
         try {
-            if (packet.command.action === "executeExtendScript") {
+            const action = packet.command.action;
+            if (action === "executeExtendScript") {
                 out.document = await getActiveDocumentSummary();
-            } else {
+            } else if (action !== "getActiveDocumentInfo" && action !== "getDocuments") {
                 out.document = await getActiveDocumentInfo();
             }
         } catch (infoError) {
