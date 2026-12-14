@@ -256,6 +256,37 @@ const getActiveDocumentInfo = async (command) => {
     return createPacket(result);
 }
 
+// 精簡版作用中文件資訊：只取文件名、是否已存檔、圖層數、畫板數，不走訪圖層樹。
+// executeExtendScript 的回應附這份（見 main.js 的 onCommandPacket）；
+// 要完整圖層清單請呼叫 getActiveDocumentInfo。回傳一般物件，不包成 packet。
+const getActiveDocumentSummary = async () => {
+    const script = `
+        (function() {
+            try {
+                if (app.documents.length === 0) {
+                    return JSON.stringify({ summary: true, error: "No document is currently open" });
+                }
+                var doc = app.activeDocument;
+                return JSON.stringify({
+                    summary: true,
+                    name: doc.name,
+                    saved: doc.saved,
+                    numLayers: doc.layers.length,
+                    numArtboards: doc.artboards.length
+                });
+            } catch(e) {
+                return JSON.stringify({
+                    summary: true,
+                    error: e.toString(),
+                    line: e.line || 'unknown'
+                });
+            }
+        })();
+    `;
+
+    return await executeCommand(script);
+}
+
 // Execute Illustrator command via ExtendScript
 function executeCommand(script) {
     return new Promise((resolve, reject) => {

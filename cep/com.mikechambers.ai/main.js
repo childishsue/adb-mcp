@@ -50,10 +50,22 @@ async function onCommandPacket(packet) {
         out.response = response;
         out.status = "SUCCESS";
         
-        // Get project info
-        //out.projectInfo = await getProjectInfo();
-        out.document = await getActiveDocumentInfo();
-        
+        // 附帶作用中文件資訊。獨立 try：指令已經成功，取資訊失敗不可把整次改報成 FAILURE
+        // （原本同一個 try：腳本成功但取資訊失敗時會回 FAILURE，呼叫端可能因此重送寫入腳本）。
+        // executeExtendScript 只附精簡資訊（文件名、是否已存檔、圖層數、畫板數）：
+        // 完整圖層清單每次約 4,500 字元，2026-12-14 實測占 53 次呼叫回應的 87%。
+        // 其他指令照舊附完整資訊；需要完整資訊時呼叫 getActiveDocumentInfo。
+        try {
+            if (packet.command.action === "executeExtendScript") {
+                out.document = await getActiveDocumentSummary();
+            } else {
+                out.document = await getActiveDocumentInfo();
+            }
+        } catch (infoError) {
+            out.documentError = `Could not read active document info: ${infoError.message}`;
+            log(`Document info error: ${infoError.message}`);
+        }
+
     } catch (e) {
         out.status = "FAILURE";
         out.message = `Error calling ${packet.command.action}: ${e.message}`;
